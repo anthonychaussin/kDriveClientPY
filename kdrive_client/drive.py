@@ -146,6 +146,24 @@ class DriveMixin:
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
+    def get_global_preferences(self) -> Dict[str, Any]:
+        payload = self.json_request("GET", self.account_url(2, "drive/preferences"))
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
+    def patch_global_preferences(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        payload = self.json_request("PATCH", self.account_url(2, "drive/preferences"), json=body)
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
+    def get_drive_preferences(self) -> Dict[str, Any]:
+        return self.get_preferences()
+
+    def update_drive_preferences(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        payload = self.json_request("PUT", self.url(2, "preferences"), json=body)
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
     # --- Users ------------------------------------------------------------
 
     def list_users(
@@ -204,6 +222,19 @@ class DriveMixin:
         payload = self.json_request("POST", self.url(2, f"users/{user_id}/unlock"))
         data = self.data(payload)
         return True if data is None else bool(data)
+
+    def update_user_manager(self, user_id: Union[str, int], body: Dict[str, Any]) -> bool:
+        payload = self.json_request("PATCH", self.url(2, f"users/{user_id}/manager"), json=body)
+        data = self.data(payload)
+        return True if data is None else bool(data)
+
+    def list_drive_activities_v3(self, **params: Any) -> Any:
+        payload = self.json_request("GET", self.url(3, "activities"), params=self.as_params(params) or None)
+        return self.data(payload)
+
+    def list_drive_activities_total(self, **params: Any) -> Any:
+        payload = self.json_request("GET", self.url(3, "activities/total"), params=self.as_params(params) or None)
+        return self.data(payload)
 
     # --- Activities / reports ---------------------------------------------
 
