@@ -143,6 +143,24 @@ class SharesMixin:
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
+    def create_dropbox_item(
+        self,
+        name: str,
+        *,
+        parent_directory_id: Optional[Union[str, int]] = None,
+    ) -> Dict[str, Any]:
+        """Create a dropbox directory (API v3)."""
+        body: Dict[str, Any] = {"name": name}
+        if parent_directory_id is not None:
+            body["parent_directory_id"] = parent_directory_id
+        payload = self.json_request(
+            "POST",
+            self.url(3, "files/dropboxes"),
+            json=body,
+        )
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
     def update_dropbox(
         self,
         file_id: Union[str, int],
