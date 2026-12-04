@@ -368,7 +368,7 @@ class SharesMixin:
     def sync_parent_access(self, file_id: Union[str, int]) -> Dict[str, Any]:
         payload = self.json_request(
             "POST",
-            self.url(2, f"files/{file_id}/access/sync"),
+            self.url(2, f"files/{file_id}/access/sync-parent"),
         )
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}

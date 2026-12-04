@@ -634,7 +634,7 @@ class FilesMixin:
     ) -> Any:
         payload = self.json_request(
             "POST",
-            self.url(2, f"files/{file_id}/last-modified"),
+            self.url(3, f"files/{file_id}/last-modified"),
             json={"last_modified_at": last_modified_at},
         )
         return self.data(payload)
@@ -783,7 +783,8 @@ class FilesMixin:
     ) -> Any:
         payload = self.json_request(
             "POST",
-            self.url(2, f"files/{file_id}/versions/{version_id}/current"),
+            self.url(2, f"files/{file_id}/versions/current"),
+            json={"version_id": int(version_id)},
         )
         return self.data(payload)
 

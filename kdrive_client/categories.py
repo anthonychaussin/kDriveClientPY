@@ -148,6 +148,24 @@ class CategoriesMixin:
         )
         return self.data(payload)
 
+    def category_ai_feedback(self, file_id: Union[str, int], category_id: Union[str, int], body: Dict[str, Any]) -> bool:
+        """Send AI feedback for a category prediction on a file."""
+        payload = self.json_request(
+            "POST", self.url(2, f"files/{file_id}/categories/{category_id}/ai-feedback"), json=body
+        )
+        data = self.data(payload)
+        return True if data is None else bool(data)
+
+    def bulk_add_category_files(self, category_id: Union[str, int], body: Dict[str, Any]) -> bool:
+        payload = self.json_request("POST", self.url(2, f"files/categories/{category_id}"), json=body)
+        data = self.data(payload)
+        return True if data is None else bool(data)
+
+    def bulk_remove_category_files(self, category_id: Union[str, int], body: Dict[str, Any]) -> bool:
+        payload = self.json_request("DELETE", self.url(2, f"files/categories/{category_id}"), json=body)
+        data = self.data(payload)
+        return True if data is None else bool(data)
+
     def ai_feedback(self, body: Dict[str, Any]) -> Dict[str, Any]:
         payload = self.json_request(
             "POST",
