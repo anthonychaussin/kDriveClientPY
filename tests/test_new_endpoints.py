@@ -84,6 +84,16 @@ def test_hash_v3_and_creation_date(client: KDriveClient) -> None:
 
 
 @responses.activate
+def test_v3_last_modified_and_activities(client: KDriveClient) -> None:
+    responses.add(responses.POST, f"{BASE}/3/drive/{DRIVE_ID}/files/7/last-modified", json={"result": "success", "data": {"id": 7}}, status=200)
+    responses.add(responses.GET, f"{BASE}/3/drive/{DRIVE_ID}/files/7/activities", json={"result": "success", "data": [{"id": 1}], "has_more": False}, status=200)
+    responses.add(responses.GET, f"{BASE}/3/drive/{DRIVE_ID}/activities/total", json={"result": "success", "data": [{"count": 1}]}, status=200)
+    assert client.update_last_modified(7, 1700000000)["id"] == 7
+    assert client.list_file_activities(7)[0]["id"] == 1
+    assert client.list_drive_activities_total()[0]["count"] == 1
+
+
+@responses.activate
 def test_category_files(client: KDriveClient) -> None:
     responses.add(
         responses.GET,
