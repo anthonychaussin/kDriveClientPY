@@ -452,6 +452,10 @@ class FilesMixin:
             with_=with_,
         )
 
+    def list_last_modified(self, *, query: Optional[ListQuery] = None, cursor: Optional[str] = None, limit: int = 100, with_: Optional[WithParam] = None) -> PaginatedList[DriveEntry]:
+        """List files ordered by their last modification date (API v3)."""
+        return self.list_recents(query=query, cursor=cursor, limit=limit, with_=with_)
+
     def list_recent_files(
         self,
         *,
@@ -632,11 +636,15 @@ class FilesMixin:
         file_id: Union[str, int],
         last_modified_at: Union[int, str],
     ) -> Any:
-        payload = self.json_request(
-            "POST",
-            self.url(2, f"files/{file_id}/last-modified"),
-            json={"last_modified_at": last_modified_at},
-        )
+        """Update a file's modification date using the current API v3 route."""
+        return self.update_last_modified(file_id, last_modified_at)
+
+    def update_last_modified(self, file_id: Union[str, int], last_modified_at: Union[int, str]) -> Any:
+        payload = self.json_request("POST", self.url(3, f"files/{file_id}/last-modified"), json={"last_modified_at": last_modified_at})
+        return self.data(payload)
+
+    def touch_last_modified_v2(self, file_id: Union[str, int], last_modified_at: Union[int, str]) -> Any:
+        payload = self.json_request("POST", self.url(2, f"files/{file_id}/last-modified"), json={"last_modified_at": last_modified_at})
         return self.data(payload)
 
     def get_hash(self, file_id: Union[str, int]) -> Any:
@@ -816,4 +824,14 @@ class FilesMixin:
         query = self.as_params({"cursor": cursor, "limit": limit, **params})
         path = f"files/{file_id}/activities" if file_id is not None else "files/activities"
         payload = self.json_request("GET", self.url(3, path), params=query)
+        return self.data(payload)
+
+    def list_file_activities(self, file_id: Union[str, int], *, cursor: Optional[str] = None, limit: int = 100, **params: Any) -> Any:
+        query = self.as_params({"cursor": cursor, "limit": limit, **params})
+        payload = self.json_request("GET", self.url(3, f"files/{file_id}/activities"), params=query)
+        return self.data(payload)
+
+    def list_root_activities(self, *, cursor: Optional[str] = None, limit: int = 100, **params: Any) -> Any:
+        query = self.as_params({"cursor": cursor, "limit": limit, **params})
+        payload = self.json_request("GET", self.url(3, "files/activities"), params=query)
         return self.data(payload)
