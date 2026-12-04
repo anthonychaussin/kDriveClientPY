@@ -254,7 +254,7 @@ def test_search_all_and_typed_lists(client: KDriveClient) -> None:
     )
     responses.add(
         responses.GET,
-        f"{BASE}/2/drive/{DRIVE_ID}/invitations",
+        f"{BASE}/2/drive/{DRIVE_ID}/users/invitation",
         json={"result": "success", "data": [{"id": 4, "email": "i@b.c", "right": "read"}]},
         status=200,
     )
