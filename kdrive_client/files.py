@@ -396,7 +396,7 @@ class FilesMixin:
         return self._search_path("files/search/links", **kwargs)
 
     def search_trash(self, **kwargs: Any) -> PaginatedList[DriveEntry]:
-        return self._search_path("trash/search", **kwargs)
+        return self._search_path("files/search/trash", **kwargs)
 
     def search_my_shared(self, **kwargs: Any) -> PaginatedList[DriveEntry]:
         return self._search_path("files/search/my_shared", **kwargs)
@@ -634,7 +634,7 @@ class FilesMixin:
     ) -> Any:
         payload = self.json_request(
             "POST",
-            self.url(2, f"files/{file_id}/last-modified"),
+            self.url(3, f"files/{file_id}/last-modified"),
             json={"last_modified_at": last_modified_at},
         )
         return self.data(payload)
@@ -782,8 +782,9 @@ class FilesMixin:
         version_id: Union[str, int],
     ) -> Any:
         payload = self.json_request(
-            "POST",
-            self.url(2, f"files/{file_id}/versions/{version_id}/current"),
+            "PUT",
+            self.url(2, f"files/{file_id}/versions/current"),
+            json={"version_id": version_id},
         )
         return self.data(payload)
 
