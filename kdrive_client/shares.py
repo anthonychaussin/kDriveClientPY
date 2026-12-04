@@ -143,6 +143,12 @@ class SharesMixin:
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
+    def create_dropbox_from_folder(self, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Create a Dropbox from a folder (POST /3/drive/{drive_id}/files/dropboxes)."""
+        payload = self.json_request("POST", self.url(3, "files/dropboxes"), json=body or {})
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
     def update_dropbox(
         self,
         file_id: Union[str, int],
@@ -351,7 +357,7 @@ class SharesMixin:
     ) -> Dict[str, Any]:
         payload = self.json_request(
             "POST",
-            self.url(2, f"files/{file_id}/access/check"),
+            self.url(2, f"files/{file_id}/access/invitations/check"),
             json=body,
         )
         data = self.data(payload)
@@ -368,7 +374,7 @@ class SharesMixin:
     def sync_parent_access(self, file_id: Union[str, int]) -> Dict[str, Any]:
         payload = self.json_request(
             "POST",
-            self.url(2, f"files/{file_id}/access/sync"),
+            self.url(2, f"files/{file_id}/access/sync-parent"),
         )
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
@@ -385,13 +391,13 @@ class SharesMixin:
         query = self.as_params({"cursor": cursor, "limit": limit, **params})
         payload = self.json_request(
             "GET",
-            self.url(2, "invitations"),
+            self.url(2, "users/invitation"),
             params=query or None,
         )
         return self.paginated_items(payload, Invitation.from_dict)
 
     def get_invitation(self, invitation_id: Union[str, int]) -> Dict[str, Any]:
-        payload = self.json_request("GET", self.url(2, f"invitations/{invitation_id}"))
+        payload = self.json_request("GET", self.url(2, f"users/invitation/{invitation_id}"))
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
@@ -402,18 +408,22 @@ class SharesMixin:
     ) -> Dict[str, Any]:
         payload = self.json_request(
             "PUT",
-            self.url(2, f"invitations/{invitation_id}"),
+            self.url(2, f"users/invitation/{invitation_id}"),
             json=body,
         )
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
     def delete_invitation(self, invitation_id: Union[str, int]) -> bool:
-        payload = self.json_request("DELETE", self.url(2, f"invitations/{invitation_id}"))
+        payload = self.json_request("DELETE", self.url(2, f"users/invitation/{invitation_id}"))
         data = self.data(payload)
         return True if data is None else bool(data)
 
-    def send_invitation(self, body: Dict[str, Any]) -> Dict[str, Any]:
-        payload = self.json_request("POST", self.url(2, "invitations"), json=body)
+    def send_invitation(
+        self, invitation_id: Union[str, int], body: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        payload = self.json_request(
+            "POST", self.url(2, f"users/invitation/{invitation_id}/send"), json=body or {}
+        )
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}

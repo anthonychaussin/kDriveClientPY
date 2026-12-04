@@ -210,26 +210,32 @@ class DriveMixin:
     def list_drive_activities(self, **params: Any) -> Any:
         payload = self.json_request(
             "GET",
-            self.url(2, "activity"),
+            self.url(3, "activities"),
             params=self.as_params(params) or None,
+        )
+        return self.data(payload)
+
+    def get_total_drive_activities(self, **params: Any) -> Any:
+        payload = self.json_request(
+            "GET", self.url(3, "activities/total"), params=self.as_params(params) or None
         )
         return self.data(payload)
 
     def list_activity_reports(self, **params: Any) -> Any:
         payload = self.json_request(
             "GET",
-            self.url(2, "activity/report"),
+            self.url(2, "activities/reports"),
             params=self.as_params(params) or None,
         )
         return self.data(payload)
 
     def get_activity_report(self, report_id: Union[str, int]) -> Dict[str, Any]:
-        payload = self.json_request("GET", self.url(2, f"activity/report/{report_id}"))
+        payload = self.json_request("GET", self.url(2, f"activities/reports/{report_id}"))
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
     def create_activity_report(self, body: Dict[str, Any]) -> Dict[str, Any]:
-        payload = self.json_request("POST", self.url(2, "activity/report"), json=body)
+        payload = self.json_request("POST", self.url(2, "activities/reports"), json=body)
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
@@ -240,7 +246,7 @@ class DriveMixin:
     ) -> Dict[str, Any]:
         payload = self.json_request(
             "PUT",
-            self.url(2, f"activity/report/{report_id}"),
+            self.url(2, f"activities/reports/{report_id}"),
             json=body,
         )
         data = self.data(payload)
@@ -249,7 +255,7 @@ class DriveMixin:
     def delete_activity_report(self, report_id: Union[str, int]) -> bool:
         payload = self.json_request(
             "DELETE",
-            self.url(2, f"activity/report/{report_id}"),
+            self.url(2, f"activities/reports/{report_id}"),
         )
         data = self.data(payload)
         return True if data is None else bool(data)
@@ -257,7 +263,7 @@ class DriveMixin:
     def export_activity_report(self, report_id: Union[str, int]) -> Any:
         payload = self.json_request(
             "GET",
-            self.url(2, f"activity/report/{report_id}/export"),
+            self.url(2, f"activities/reports/{report_id}/export"),
         )
         return self.data(payload)
 
@@ -323,7 +329,7 @@ class DriveMixin:
 
     def cancel_import(self, import_id: Union[str, int]) -> bool:
         payload = self.json_request(
-            "POST",
+            "PUT",
             self.url(2, f"imports/{import_id}/cancel"),
         )
         data = self.data(payload)
