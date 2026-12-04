@@ -5,6 +5,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, Optional, Union
 
+from .upload import OperationCancelled
+
 JsonDict = Dict[str, Any]
 
 
@@ -18,6 +20,12 @@ class DownloadMixin:
     """File download, preview, thumbnail, archive, and temporary URL endpoints."""
 
     download_progress_callback: Optional[Callable[[float], None]]
+    cancel_check: Optional[Callable[[], bool]]
+
+    def _raise_if_cancelled(self) -> None:
+        check = getattr(self, "cancel_check", None)
+        if check and check():
+            raise OperationCancelled("Download cancelled")
 
     def download(
         self,
@@ -83,6 +91,7 @@ class DownloadMixin:
         callback = getattr(self, "download_progress_callback", None)
         try:
             for chunk in response.iter_content(chunk_size=chunk_size):
+                self._raise_if_cancelled()
                 if chunk:
                     downloaded += len(chunk)
                     if callback and known_total:

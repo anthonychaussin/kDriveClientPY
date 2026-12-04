@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Union
 
-from .models import KDriveApiException, ShareLink
+from .models import Invitation, KDriveApiException, PaginatedList, ShareLink
 
 JsonDict = Dict[str, Any]
 
@@ -375,13 +375,20 @@ class SharesMixin:
 
     # --- Drive invitations ------------------------------------------------
 
-    def list_invitations(self, **params: Any) -> Any:
+    def list_invitations(
+        self,
+        *,
+        cursor: Optional[str] = None,
+        limit: int = 100,
+        **params: Any,
+    ) -> PaginatedList[Invitation]:
+        query = self.as_params({"cursor": cursor, "limit": limit, **params})
         payload = self.json_request(
             "GET",
             self.url(2, "invitations"),
-            params=self.as_params(params) or None,
+            params=query or None,
         )
-        return self.data(payload)
+        return self.paginated_items(payload, Invitation.from_dict)
 
     def get_invitation(self, invitation_id: Union[str, int]) -> Dict[str, Any]:
         payload = self.json_request("GET", self.url(2, f"invitations/{invitation_id}"))

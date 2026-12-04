@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
+
+from .models import Comment, PaginatedList
 
 JsonDict = Dict[str, Any]
 
 
 class CommentsMixin:
-    """File comment CRUD and like endpoints (API v2)."""
+    """File comment CRUD, likes, and mention notification endpoints (API v2)."""
 
     def list_comments(
         self,
@@ -15,7 +17,7 @@ class CommentsMixin:
         cursor: Optional[str] = None,
         limit: int = 100,
         with_: Optional[Union[str, List[str]]] = None,
-    ) -> Any:
+    ) -> PaginatedList[Comment]:
         params = self.as_params(
             {
                 "cursor": cursor,
@@ -28,7 +30,7 @@ class CommentsMixin:
             self.url(2, f"files/{file_id}/comments"),
             params=params,
         )
-        return self.data(payload)
+        return self.paginated_items(payload, Comment.from_dict)
 
     def get_comment(
         self,
@@ -36,7 +38,7 @@ class CommentsMixin:
         comment_id: Union[str, int],
         *,
         with_: Optional[Union[str, List[str]]] = None,
-    ) -> Dict[str, Any]:
+    ) -> Comment:
         params = self.as_params({"with": self.normalize_with(with_)})
         payload = self.json_request(
             "GET",
@@ -44,14 +46,16 @@ class CommentsMixin:
             params=params or None,
         )
         data = self.data(payload)
-        return data if isinstance(data, dict) else {"data": data}
+        if not isinstance(data, dict):
+            data = payload if isinstance(payload.get("id"), int) else {"id": comment_id}
+        return Comment.from_dict(data)
 
     def create_comment(
         self,
         file_id: Union[str, int],
         body: Union[str, Dict[str, Any]],
         **extra: Any,
-    ) -> Dict[str, Any]:
+    ) -> Comment:
         payload_body: Dict[str, Any]
         if isinstance(body, str):
             payload_body = {"body": body, **extra}
@@ -63,7 +67,9 @@ class CommentsMixin:
             json=payload_body,
         )
         data = self.data(payload)
-        return data if isinstance(data, dict) else {"data": data}
+        if not isinstance(data, dict):
+            raise ValueError("unexpected comment payload")
+        return Comment.from_dict(data)
 
     def reply_comment(
         self,
@@ -71,7 +77,7 @@ class CommentsMixin:
         comment_id: Union[str, int],
         body: Union[str, Dict[str, Any]],
         **extra: Any,
-    ) -> Dict[str, Any]:
+    ) -> Comment:
         payload_body: Dict[str, Any]
         if isinstance(body, str):
             payload_body = {"body": body, **extra}
@@ -83,7 +89,9 @@ class CommentsMixin:
             json=payload_body,
         )
         data = self.data(payload)
-        return data if isinstance(data, dict) else {"data": data}
+        if not isinstance(data, dict):
+            raise ValueError("unexpected comment payload")
+        return Comment.from_dict(data)
 
     def update_comment(
         self,
@@ -91,7 +99,7 @@ class CommentsMixin:
         comment_id: Union[str, int],
         body: Union[str, Dict[str, Any]],
         **extra: Any,
-    ) -> Dict[str, Any]:
+    ) -> Comment:
         payload_body: Dict[str, Any]
         if isinstance(body, str):
             payload_body = {"body": body, **extra}
@@ -103,7 +111,9 @@ class CommentsMixin:
             json=payload_body,
         )
         data = self.data(payload)
-        return data if isinstance(data, dict) else {"data": data}
+        if not isinstance(data, dict):
+            raise ValueError("unexpected comment payload")
+        return Comment.from_dict(data)
 
     def delete_comment(
         self,
@@ -140,3 +150,24 @@ class CommentsMixin:
         )
         data = self.data(payload)
         return True if data is None else bool(data)
+
+    def notify_mentioned_users(
+        self,
+        file_id: Union[str, int],
+        *,
+        comment: str,
+        link_code: str,
+        link_type: str,
+        user_ids: Sequence[int],
+    ) -> Any:
+        payload = self.json_request(
+            "POST",
+            self.url(2, f"files/{file_id}/notify"),
+            json={
+                "comment": comment,
+                "link_code": link_code,
+                "link_type": link_type,
+                "user_ids": list(user_ids),
+            },
+        )
+        return self.data(payload)

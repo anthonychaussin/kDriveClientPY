@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 from collections import deque
-from typing import Any, Deque, Dict, List, Optional, Sequence, Union
+from typing import Any, Callable, Deque, Dict, List, Optional, Sequence, TypeVar, Union
 
 import requests
 
@@ -17,6 +17,8 @@ from .models import (
     PaginatedList,
     parse_drive_entry,
 )
+
+T = TypeVar("T")
 
 JsonDict = Dict[str, Any]
 WithParam = Union[str, Sequence[str]]
@@ -80,7 +82,6 @@ class HttpPipeline:
                 "User-Agent": f"kdrive_client/{__version__}",
             }
         )
-        self._session_lock = threading.Lock()
 
     def close(self) -> None:
         self.session.close()
@@ -107,7 +108,7 @@ class HttpPipeline:
         attempt = 0
         while True:
             self.rate_limiter.acquire()
-            with self._session_lock:
+            try:
                 response = self.session.request(
                     method,
                     url,
@@ -119,6 +120,20 @@ class HttpPipeline:
                     stream=stream,
                     allow_redirects=allow_redirects,
                 )
+            except requests.RequestException as exc:
+                if attempt >= self.max_retries:
+                    raise
+                delay = self._backoff_delay(attempt)
+                logger.info(
+                    "Transport error for %s %s (%s); sleeping %.2fs",
+                    method,
+                    url,
+                    exc,
+                    delay,
+                )
+                attempt += 1
+                time.sleep(delay)
+                continue
             if response.status_code in RETRYABLE_STATUS and attempt < self.max_retries:
                 delay = self._retry_delay(response, attempt)
                 logger.info(
@@ -132,6 +147,10 @@ class HttpPipeline:
                 time.sleep(delay)
                 continue
             return response
+
+    @staticmethod
+    def _backoff_delay(attempt: int) -> float:
+        return min(30.0, (2**attempt) + 0.1 * attempt)
 
     @staticmethod
     def _retry_delay(response: requests.Response, attempt: int) -> float:
@@ -226,6 +245,26 @@ class HttpPipeline:
     def paginated_entries(self, payload: JsonDict) -> PaginatedList[DriveEntry]:
         raw_items = self.data(payload) or []
         items = [parse_drive_entry(item) for item in raw_items]
+        return PaginatedList(
+            items=items,
+            cursor=payload.get("cursor"),
+            has_more=bool(payload.get("has_more", False)),
+            response_at=payload.get("response_at"),
+        )
+
+    def paginated_items(
+        self,
+        payload: JsonDict,
+        factory: Optional[Callable[[Dict[str, Any]], T]] = None,
+    ) -> PaginatedList[T]:
+        raw_items = self.data(payload) or []
+        if not isinstance(raw_items, list):
+            raw_items = []
+        items: List[Any]
+        if factory is None:
+            items = list(raw_items)
+        else:
+            items = [factory(item) if isinstance(item, dict) else item for item in raw_items]
         return PaginatedList(
             items=items,
             cursor=payload.get("cursor"),

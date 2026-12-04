@@ -6,15 +6,15 @@ from typing import Any, Callable, Optional, Union
 from .client import KDriveClient
 from .http import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT, REQUESTS_PER_MINUTE, TimeoutValue
 from .models import DriveFile, KDriveFile
-from .upload import UploadCancelled
+from .upload import OperationCancelled, UploadCancelled
 
 
 class AsyncKDriveClient:
-    """Async façade over :class:`KDriveClient` using ``asyncio.to_thread``.
+    """Async façade over :class:`KDriveClient` via ``asyncio.to_thread``.
 
-    Long uploads honour :meth:`cancel` via ``cancel_check`` on the sync client.
-    Optional dependency: install ``httpx`` only if you later swap the transport;
-    the default path reuses the sync ``requests`` pipeline in a worker thread.
+    This is **not** a native async HTTP client: each call runs the sync
+    ``requests`` pipeline in a worker thread. ``cancel()`` interrupts upload
+    chunk loops and streaming downloads that honour ``cancel_check``.
     """
 
     def __init__(
@@ -28,6 +28,7 @@ class AsyncKDriveClient:
         max_retries: int = DEFAULT_MAX_RETRIES,
         rate_limit: int = REQUESTS_PER_MINUTE,
         use_auto_chunk_size: bool = False,
+        probe_bandwidth: bool = False,
         auto_max_workers: bool = False,
         safe_mode: bool = False,
         target_seconds: float = 3.0,
@@ -46,6 +47,7 @@ class AsyncKDriveClient:
             "max_retries": max_retries,
             "rate_limit": rate_limit,
             "use_auto_chunk_size": use_auto_chunk_size,
+            "probe_bandwidth": probe_bandwidth,
             "auto_max_workers": auto_max_workers,
             "safe_mode": safe_mode,
             "target_seconds": target_seconds,
@@ -69,7 +71,7 @@ class AsyncKDriveClient:
         return self._sync
 
     def cancel(self) -> None:
-        """Request cancellation of in-flight upload chunk loops."""
+        """Request cancellation of in-flight upload/download loops."""
         self._cancelled = True
 
     def reset_cancel(self) -> None:
@@ -91,7 +93,7 @@ class AsyncKDriveClient:
         self.reset_cancel()
         try:
             return await self._run(self._sync.upload, file, **kwargs)
-        except UploadCancelled:
+        except (UploadCancelled, OperationCancelled):
             raise
 
     async def upload_batch(self, files, **kwargs: Any):
@@ -99,10 +101,18 @@ class AsyncKDriveClient:
         return await self._run(self._sync.upload_batch, files, **kwargs)
 
     async def download(self, file_id: Union[str, int], **kwargs: Any) -> bytes:
-        return await self._run(self._sync.download, file_id, **kwargs)
+        self.reset_cancel()
+        try:
+            return await self._run(self._sync.download, file_id, **kwargs)
+        except (UploadCancelled, OperationCancelled):
+            raise
 
     async def download_to_path(self, file_id: Union[str, int], destination, **kwargs: Any):
-        return await self._run(self._sync.download_to_path, file_id, destination, **kwargs)
+        self.reset_cancel()
+        try:
+            return await self._run(self._sync.download_to_path, file_id, destination, **kwargs)
+        except (UploadCancelled, OperationCancelled):
+            raise
 
     async def get_file(self, file_id: Union[str, int], **kwargs: Any):
         return await self._run(self._sync.get_file, file_id, **kwargs)

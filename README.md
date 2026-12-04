@@ -14,8 +14,8 @@ SDK Python pour l'API Infomaniak kDrive — aligné sur l'architecture du SDK C#
 pip install kDriveClientPY
 # optionnel : hash XXH3 plus rapide
 pip install kDriveClientPY[xxh]
-# optionnel : prepare async / httpx
-pip install kDriveClientPY[async]
+# optionnel : documentation Sphinx locale
+pip install kDriveClientPY[docs]
 ```
 
 Depuis les sources :
@@ -66,6 +66,8 @@ with KDriveClient("your_token", "your_drive_id") as client:
 
 ### Async
 
+`AsyncKDriveClient` exécute le client sync dans un thread (`asyncio.to_thread`) — ce n’est **pas** un transport HTTP async natif. `cancel()` interrompt uploads chunkés et downloads streamés.
+
 ```python
 import asyncio
 from kdrive_client import AsyncKDriveClient, KDriveFile
@@ -74,7 +76,7 @@ import io
 async def main():
     async with AsyncKDriveClient("your_token", "your_drive_id") as client:
         page = await client.list_files(1)
-        # client.cancel() pour interrompre un upload long
+        # client.cancel() pour interrompre un upload / download long
         await client.upload(
             KDriveFile(name="a.txt", directory_id=1, content=io.BytesIO(b"x"))
         )
@@ -88,13 +90,16 @@ asyncio.run(main())
 |---------|----------|-------|
 | Fichiers au quotidien | `get_item`, `list_files`, `create_folder`, `trash`, `undo` | Alias métier style C# |
 | Chemins / arborescence | `resolve_path`, `ensure_path`, `upload_tree`, `download_folder` | Smart DX 2.3 |
-| Partage / commentaires / tags | `create_share_link`, `create_comment`, `add_category` | v2 pour link/comments/categories |
+| Partage / commentaires / tags | `create_share_link`, `create_comment`, `add_category`, `list_category_files` | Mentions : `notify_mentioned_users` |
+| Hash / dates | `get_hash_v3`, `update_creation_date` | `get_hash` (v2) déprécié |
 | Pagination / recherche | `list_all_files` (= `enumerate_files`), `search_all`, `bootstrap` | Smart helpers |
-| Upload | `upload` / `upload_from_path`, `upload_chunked` | Batch : `start_upload_session_batch` |
-| Download | `download` / `download_to_path` / `download_folder` | Password, `as=`, temporary_url |
-| Admin | `wake`, users, stats, imports, preferences | Module drive |
+| Upload | `upload` / `upload_from_path`, `upload_chunked` | `probe_bandwidth=True` pour sonde réseau |
+| Download | `download` / `download_to_path` / `download_folder` | Cancel via `cancel_check` |
+| Admin | `wake`, settings (ai/link/office/trash/private/storage_report), users, stats | Module drive |
 
 Préférer **v3** quand v2 et v3 coexistent. v2 conservé pour favoris, share links, commentaires, catégories, restore trash.
+
+Le rate limit (60 req/min par défaut) est **par instance** de client.
 
 ## Architecture
 
@@ -109,18 +114,25 @@ kdrive_client/
   py.typed
 ```
 
-User-Agent : `kdrive_client/2.3.1`. Logging : logger `kdrive_client`.
+User-Agent : `kdrive_client/2.4.0`. Logging : logger `kdrive_client`.
 
-### Smart DX 2.3
+### Docs locales
+
+```bash
+pip install -e ".[docs]"
+sphinx-build -b html docs docs/_build/html
+```
+
+### Smart DX 2.3+
 
 - Chemins : `resolve_path`, `ensure_path` (multi-niveaux)
 - Arborescence : `upload_from_path`, `upload_tree`, `download_folder` (one-way)
 - Bootstrap multi-drive : `account_id` / `preferred_drive_id` + `rebind_drive_id`
 - `ensure_drive_awake` throttlé (2 min) + auto-wake sur `enumerate_*`
-- Agrégateurs : `search_all`, `list_all_invitations`, `list_trash_children_all`, `list_versions_all`, activités
+- Agrégateurs : `search_all`, `list_all_invitations`, `list_trash_children_all`, `list_versions_all`, `list_all_category_files`
 - `copy_between_drives(wait=True)`, `find_trash_item` ranking, `wait_for_archive`
-- `list_all_comments` / `users` / `categories` typés
-- Upload tuning (2.3.1) : `safe_mode`, `auto_max_workers`, `max_ram_bytes`, `target_seconds`, …
+- `list_all_comments` / `users` / `categories` typés (`PaginatedList`)
+- Upload tuning : `safe_mode`, `auto_max_workers`, `max_ram_bytes`, `probe_bandwidth`, …
 
 ### Polish 2.2
 
@@ -149,9 +161,9 @@ User-Agent : `kdrive_client/2.3.1`. Logging : logger `kdrive_client`.
 | Favorites | list/favorite/unfavorite |
 | Shares | share links, dropbox, ACL users/teams, invitations |
 | Comments | CRUD + like/unlike |
-| Categories | CRUD, rights, tag/untag, AI feedback |
-| Drive | info, settings, users, wake, activities, stats, imports |
-| Smart | bootstrap, enumerate_*, ensure_drive_awake, wait_for_async_result |
+| Categories | CRUD, rights, tag/untag, `list_category_files`, AI feedback |
+| Drive | info, settings (incl. private / storage_report), users, wake, activities, stats, imports |
+| Smart | bootstrap, enumerate_*, `list_all_category_files`, ensure_drive_awake, wait_for_async_result |
 
 ## Versions API
 

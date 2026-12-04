@@ -23,7 +23,13 @@ from .models import (
     iter_paginated,
 )
 from .queries import ItemIncludes, ListQuery, SearchQuery
-from .upload import DEFAULT_CHUNK_THRESHOLD, UploadCancelled, suggest_chunk_size, suggest_direct_threshold
+from .upload import (
+    DEFAULT_CHUNK_THRESHOLD,
+    OperationCancelled,
+    UploadCancelled,
+    suggest_chunk_size,
+    suggest_direct_threshold,
+)
 
 __all__ = [
     "AccessUser",
@@ -48,6 +54,7 @@ __all__ = [
     "KDriveFile",
     "ListQuery",
     "Order",
+    "OperationCancelled",
     "OrderBy",
     "PaginatedList",
     "QueryScope",

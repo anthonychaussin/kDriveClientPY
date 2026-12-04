@@ -66,7 +66,10 @@ def suggest_direct_threshold(
 
 
 class UploadCancelled(Exception):
-    """Raised when an upload is cancelled via cancel_check."""
+    """Raised when an upload or download is cancelled via cancel_check."""
+
+
+OperationCancelled = UploadCancelled
 
 
 class UploadMixin:
@@ -75,6 +78,7 @@ class UploadMixin:
     parallelism: int
     progress_callback: Optional[Callable[[float], None]]
     use_auto_chunk_size: bool
+    probe_bandwidth: bool
     auto_max_workers: bool
     safe_mode: bool
     target_seconds: float
@@ -108,38 +112,43 @@ class UploadMixin:
             pass
         return file.total_size / elapsed
 
+    def _apply_safe_caps(self) -> None:
+        if not self.safe_mode:
+            return
+        if self.dynamic_chunk_size is not None:
+            self.dynamic_chunk_size = min(self.dynamic_chunk_size, self.safe_max_chunk_size)
+        if self.dynamic_chunk_threshold is not None:
+            self.dynamic_chunk_threshold = min(
+                self.dynamic_chunk_threshold,
+                self.safe_direct_upload_threshold,
+            )
+
     def _ensure_auto_sizing(self) -> None:
         if self.dynamic_chunk_size is not None and self.dynamic_chunk_threshold is not None:
             return
-        try:
-            bps = self.measure_upload_bandwidth()
-            self.measured_speed_bps = bps
-            self.dynamic_chunk_size = suggest_chunk_size(
-                bps,
-                self.parallelism,
-                target_seconds=self.target_seconds,
-                min_chunk_size=self.min_chunk_size,
-                max_chunk_size=self.max_chunk_size,
-            )
-            self.dynamic_chunk_threshold = suggest_direct_threshold(
-                bps,
-                direct_upload_factor=self.direct_upload_factor,
-            )
-            if self.safe_mode:
-                self.dynamic_chunk_size = min(self.dynamic_chunk_size, self.safe_max_chunk_size)
-                self.dynamic_chunk_threshold = min(
-                    self.dynamic_chunk_threshold,
-                    self.safe_direct_upload_threshold,
+        if self.probe_bandwidth:
+            try:
+                bps = self.measure_upload_bandwidth()
+                self.measured_speed_bps = bps
+                self.dynamic_chunk_size = suggest_chunk_size(
+                    bps,
+                    self.parallelism,
+                    target_seconds=self.target_seconds,
+                    min_chunk_size=self.min_chunk_size,
+                    max_chunk_size=self.max_chunk_size,
                 )
-        except Exception:
-            self.dynamic_chunk_size = DEFAULT_CHUNK_SIZE
-            self.dynamic_chunk_threshold = DEFAULT_CHUNK_THRESHOLD
-            if self.safe_mode:
-                self.dynamic_chunk_size = min(self.dynamic_chunk_size, self.safe_max_chunk_size)
-                self.dynamic_chunk_threshold = min(
-                    self.dynamic_chunk_threshold,
-                    self.safe_direct_upload_threshold,
+                self.dynamic_chunk_threshold = suggest_direct_threshold(
+                    bps,
+                    direct_upload_factor=self.direct_upload_factor,
                 )
+                self._apply_safe_caps()
+                return
+            except Exception:
+                pass
+        # Local heuristic — no network side effects unless probe_bandwidth=True
+        self.dynamic_chunk_size = DEFAULT_CHUNK_SIZE
+        self.dynamic_chunk_threshold = DEFAULT_CHUNK_THRESHOLD
+        self._apply_safe_caps()
 
     def resolve_chunk_size(
         self,

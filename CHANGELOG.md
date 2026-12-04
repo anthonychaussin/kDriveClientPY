@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.4.0
+
+Parité OpenAPI / DriveClient C# PR #4 + DX package (simple, rapide, fiable).
+
+### Nouveaux endpoints
+- `update_private_directory_settings` / `get_private_directory_settings`
+- `update_storage_report_settings` / `get_storage_report_settings`
+- `notify_mentioned_users`
+- `get_hash_v3`, `update_creation_date`
+- `list_category_files` + `enumerate_category_files` / `list_all_category_files`
+
+### Perf / fiabilité
+- Suppression du lock global sur `requests.Session` (upload parallèle réel)
+- Retries sur erreurs transport (`RequestException` / timeout)
+- Pagination réelle pour comments / categories / users / invitations (`PaginatedList` + `iter_paginated`)
+- `probe_bandwidth=False` par défaut (plus de sonde upload+trash implicite)
+- Cancel download via `cancel_check` / `OperationCancelled`
+
+### DX / typage
+- `create_comment` / CRUD commentaires → `Comment`
+- categories CRUD → `Category` ; listes → `PaginatedList`
+- `DeprecationWarning` sur `get_hash` (v2) et méthodes versions `*_v2`
+- Extra `[async]`/httpx retiré ; `AsyncKDriveClient` documenté comme wrapper `to_thread`
+- Docs Sphinx (`pip install -e ".[docs]"` + `sphinx-build`)
+- Checklist parité `tests/test_openapi_parity.py`
+
 ## 2.3.1
 
 Port des réglages upload du WIP 1.x local (`KdriveClientPY`).

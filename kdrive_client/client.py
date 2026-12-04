@@ -45,6 +45,7 @@ class KDriveClient(
         rate_limit: int = REQUESTS_PER_MINUTE,
         use_auto_chunk_size: bool = False,
         *,
+        probe_bandwidth: bool = False,
         auto_max_workers: bool = False,
         safe_mode: bool = False,
         target_seconds: float = 3.0,
@@ -69,6 +70,7 @@ class KDriveClient(
         self.progress_callback: Optional[Callable[[float], None]] = None
         self.download_progress_callback: Optional[Callable[[float], None]] = None
         self.use_auto_chunk_size = use_auto_chunk_size
+        self.probe_bandwidth = probe_bandwidth
         self.auto_max_workers = auto_max_workers
         self.safe_mode = safe_mode
         self.target_seconds = float(target_seconds)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Union
 
 from .enums import ConflictMode, EntryType, Order, OrderBy, QueryScope, SearchDepth
@@ -639,11 +640,35 @@ class FilesMixin:
         return self.data(payload)
 
     def get_hash(self, file_id: Union[str, int]) -> Any:
+        warnings.warn(
+            "get_hash() uses API v2; prefer get_hash_v3()",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         payload = self.json_request("GET", self.url(2, f"files/{file_id}/hash"))
         data = self.data(payload)
         if data is None and "hash" in payload:
             return payload.get("hash")
         return data
+
+    def get_hash_v3(self, file_id: Union[str, int]) -> Any:
+        payload = self.json_request("GET", self.url(3, f"files/{file_id}/hash"))
+        data = self.data(payload)
+        if data is None and "hash" in payload:
+            return payload.get("hash")
+        return data
+
+    def update_creation_date(
+        self,
+        file_id: Union[str, int],
+        created_at: int,
+    ) -> DriveEntry:
+        payload = self.json_request(
+            "POST",
+            self.url(3, f"files/{file_id}/created-at"),
+            json={"created_at": int(created_at)},
+        )
+        return self.parse_entry(self.data(payload))
 
     def get_sizes(
         self,
@@ -688,6 +713,11 @@ class FilesMixin:
         return self.data(payload)
 
     def list_versions_v2(self, file_id: Union[str, int]) -> Any:
+        warnings.warn(
+            "list_versions_v2() is deprecated; prefer list_versions() (API v3)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         payload = self.json_request("GET", self.url(2, f"files/{file_id}/versions"))
         return self.data(payload)
 
@@ -696,6 +726,11 @@ class FilesMixin:
         file_id: Union[str, int],
         version_id: Union[str, int],
     ) -> Dict[str, Any]:
+        warnings.warn(
+            "get_version_v2() is deprecated; prefer list_versions() / v3 endpoints",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         payload = self.json_request(
             "GET",
             self.url(2, f"files/{file_id}/versions/{version_id}"),
@@ -708,6 +743,11 @@ class FilesMixin:
         file_id: Union[str, int],
         version_id: Union[str, int],
     ) -> bool:
+        warnings.warn(
+            "delete_version_v2() is deprecated; prefer v3 version endpoints when available",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         payload = self.json_request(
             "DELETE",
             self.url(2, f"files/{file_id}/versions/{version_id}"),
@@ -725,6 +765,11 @@ class FilesMixin:
         file_id: Union[str, int],
         version_id: Union[str, int],
     ) -> Any:
+        warnings.warn(
+            "restore_version_v2() is deprecated; prefer restore_version() (API v3)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         payload = self.json_request(
             "POST",
             self.url(2, f"files/{file_id}/versions/{version_id}/restore"),

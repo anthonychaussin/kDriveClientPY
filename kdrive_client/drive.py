@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence, Union
 
-from .models import DriveInfo, KDriveApiException
+from .models import AccessUser, DriveInfo, KDriveApiException, PaginatedList
 
 JsonDict = Dict[str, Any]
 WithParam = Union[str, Sequence[str]]
@@ -94,6 +94,48 @@ class DriveMixin:
     def update_trash_settings(self, body: Dict[str, Any]) -> Dict[str, Any]:
         return self.update_settings(body, name="trash")
 
+    def get_private_directory_settings(self) -> Dict[str, Any]:
+        return self.get_settings("files/private")
+
+    def update_private_directory_settings(
+        self,
+        *,
+        size_threshold: Optional[int] = None,
+        body: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        payload_body: Dict[str, Any] = dict(body or {})
+        if size_threshold is not None:
+            payload_body["size_threshold"] = size_threshold
+        payload = self.json_request(
+            "PUT",
+            self.url(2, "settings/files/private"),
+            json=payload_body,
+        )
+        data = self.data(payload)
+        return True if data is None else bool(data)
+
+    def get_storage_report_settings(self) -> Dict[str, Any]:
+        return self.get_settings("report/storage_report")
+
+    def update_storage_report_settings(
+        self,
+        *,
+        frequency: Optional[str] = None,
+        body: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        payload_body: Dict[str, Any] = dict(body or {})
+        if frequency is not None:
+            payload_body["frequency"] = frequency
+        if "frequency" not in payload_body:
+            raise ValueError("frequency is required")
+        payload = self.json_request(
+            "PUT",
+            self.url(2, "settings/report/storage_report"),
+            json=payload_body,
+        )
+        data = self.data(payload)
+        return True if data is None else bool(data)
+
     def get_preferences(self) -> Dict[str, Any]:
         payload = self.json_request("GET", self.url(2, "preferences"))
         data = self.data(payload)
@@ -106,13 +148,20 @@ class DriveMixin:
 
     # --- Users ------------------------------------------------------------
 
-    def list_users(self, **params: Any) -> Any:
+    def list_users(
+        self,
+        *,
+        cursor: Optional[str] = None,
+        limit: int = 100,
+        **params: Any,
+    ) -> PaginatedList[AccessUser]:
+        query = self.as_params({"cursor": cursor, "limit": limit, **params})
         payload = self.json_request(
             "GET",
             self.url(3, "users"),
-            params=self.as_params(params) or None,
+            params=query or None,
         )
-        return self.data(payload)
+        return self.paginated_items(payload, AccessUser.from_dict)
 
     def get_user(self, user_id: Union[str, int], **params: Any) -> Dict[str, Any]:
         payload = self.json_request(

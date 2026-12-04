@@ -7,14 +7,10 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, Union
 
 from .enums import ConflictMode
 from .models import (
-    AccessUser,
-    Category,
-    Comment,
     DriveDirectory,
     DriveEntry,
     DriveFile,
     DriveInfo,
-    Invitation,
     KDriveApiException,
     KDriveFile,
     PaginatedList,
@@ -81,19 +77,6 @@ def _coerce_list(result: Any, *keys: str) -> List[Any]:
     if result is None:
         return []
     return [result]
-
-
-def _map_typed(items: List[Any], factory: Callable[[Dict[str, Any]], Any]) -> List[Any]:
-    out: List[Any] = []
-    for item in items:
-        if isinstance(item, dict):
-            try:
-                out.append(factory(item))
-            except (KeyError, TypeError, ValueError):
-                out.append(item)
-        else:
-            out.append(item)
-    return out
 
 
 class SmartMixin:
@@ -390,20 +373,24 @@ class SmartMixin:
         return iter_paginated(self.list_links, **kwargs)
 
     def enumerate_categories(self, **kwargs: Any) -> Iterator[Any]:
-        result = self.list_categories(**kwargs)
-        yield from _coerce_list(result, "categories", "data")
+        return iter_paginated(self.list_categories, **kwargs)
 
     def enumerate_comments(self, file_id: Union[str, int], **kwargs: Any) -> Iterator[Any]:
-        result = self.list_comments(file_id, **kwargs)
-        yield from _coerce_list(result, "comments", "data")
+        return iter_paginated(self.list_comments, file_id, **kwargs)
 
     def enumerate_users(self, **kwargs: Any) -> Iterator[Any]:
-        result = self.list_users(**kwargs)
-        yield from _coerce_list(result, "users", "data")
+        return iter_paginated(self.list_users, **kwargs)
 
     def enumerate_invitations(self, **kwargs: Any) -> Iterator[Any]:
-        result = self.list_invitations(**kwargs)
-        yield from _coerce_list(result, "invitations", "data")
+        return iter_paginated(self.list_invitations, **kwargs)
+
+    def enumerate_category_files(
+        self,
+        category_id: Union[str, int],
+        **kwargs: Any,
+    ) -> Iterator[DriveEntry]:
+        self._maybe_wake()
+        return iter_paginated(self.list_category_files, category_id, **kwargs)
 
     def enumerate_recents(self, **kwargs: Any) -> Iterator[DriveEntry]:
         self._maybe_wake()
@@ -442,16 +429,23 @@ class SmartMixin:
         return list(self.enumerate_links(**kwargs))
 
     def list_all_categories(self, **kwargs: Any) -> List[Any]:
-        return _map_typed(list(self.enumerate_categories(**kwargs)), Category.from_dict)
+        return list(self.enumerate_categories(**kwargs))
 
     def list_all_comments(self, file_id: Union[str, int], **kwargs: Any) -> List[Any]:
-        return _map_typed(list(self.enumerate_comments(file_id, **kwargs)), Comment.from_dict)
+        return list(self.enumerate_comments(file_id, **kwargs))
 
     def list_all_users(self, **kwargs: Any) -> List[Any]:
-        return _map_typed(list(self.enumerate_users(**kwargs)), AccessUser.from_dict)
+        return list(self.enumerate_users(**kwargs))
 
     def list_all_invitations(self, **kwargs: Any) -> List[Any]:
-        return _map_typed(list(self.enumerate_invitations(**kwargs)), Invitation.from_dict)
+        return list(self.enumerate_invitations(**kwargs))
+
+    def list_all_category_files(
+        self,
+        category_id: Union[str, int],
+        **kwargs: Any,
+    ) -> List[DriveEntry]:
+        return list(self.enumerate_category_files(category_id, **kwargs))
 
     def list_trash_children_all(self, dir_id: Union[str, int], **kwargs: Any) -> List[DriveEntry]:
         return list(self.enumerate_trash_children(dir_id, **kwargs))
