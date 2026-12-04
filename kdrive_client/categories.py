@@ -63,7 +63,7 @@ class CategoriesMixin:
         return data if isinstance(data, dict) else {"data": data}
 
     def set_category_rights(self, body: Dict[str, Any]) -> Dict[str, Any]:
-        payload = self.json_request("PUT", self.url(2, "categories/rights"), json=body)
+        payload = self.json_request("POST", self.url(2, "categories/rights"), json=body)
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
@@ -132,27 +132,31 @@ class CategoriesMixin:
         data = self.data(payload)
         return True if data is None else bool(data)
 
-    def bulk_add_categories(self, body: Dict[str, Any]) -> Any:
+    def bulk_add_categories(self, category_id: Union[str, int], body: Dict[str, Any]) -> Any:
         payload = self.json_request(
             "POST",
-            self.url(2, "files/categories"),
+            self.url(2, f"files/categories/{category_id}"),
             json=body,
         )
         return self.data(payload)
 
-    def bulk_remove_categories(self, body: Dict[str, Any]) -> Any:
+    def bulk_remove_categories(
+        self, category_id: Union[str, int], body: Optional[Dict[str, Any]] = None
+    ) -> Any:
         payload = self.json_request(
             "DELETE",
-            self.url(2, "files/categories"),
-            json=body,
+            self.url(2, f"files/categories/{category_id}"),
+            json=body or {},
         )
         return self.data(payload)
 
-    def ai_feedback(self, body: Dict[str, Any]) -> Dict[str, Any]:
+    def ai_feedback(
+        self, file_id: Union[str, int], category_id: Union[str, int], body: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         payload = self.json_request(
             "POST",
-            self.url(2, "categories/ai/feedback"),
-            json=body,
+            self.url(2, f"files/{file_id}/categories/{category_id}/ai-feedback"),
+            json=body or {},
         )
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
