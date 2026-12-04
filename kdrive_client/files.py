@@ -452,6 +452,23 @@ class FilesMixin:
             with_=with_,
         )
 
+    def list_last_modified(
+        self,
+        *,
+        query: Optional[ListQuery] = None,
+        cursor: Optional[str] = None,
+        limit: int = 100,
+        with_: Optional[WithParam] = None,
+    ) -> PaginatedList[DriveEntry]:
+        """List files ordered by their last modification date (API v3)."""
+        return self._list_collection(
+            "files/last_modified",
+            query=query,
+            cursor=cursor,
+            limit=limit,
+            with_=with_,
+        )
+
     def list_recent_files(
         self,
         *,

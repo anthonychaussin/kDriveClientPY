@@ -146,6 +146,18 @@ class DriveMixin:
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
+    def get_global_preferences(self) -> Dict[str, Any]:
+        """Get the authenticated user's global drive preferences (API v2)."""
+        payload = self.json_request("GET", self.account_url(2, "drive/preferences"))
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
+    def patch_global_preferences(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        """Update the authenticated user's global drive preferences (API v2)."""
+        payload = self.json_request("PATCH", self.account_url(2, "drive/preferences"), json=body)
+        data = self.data(payload)
+        return data if isinstance(data, dict) else {"data": data}
+
     # --- Users ------------------------------------------------------------
 
     def list_users(
@@ -211,6 +223,24 @@ class DriveMixin:
         payload = self.json_request(
             "GET",
             self.url(2, "activity"),
+            params=self.as_params(params) or None,
+        )
+        return self.data(payload)
+
+    def list_drive_activities_v3(self, **params: Any) -> Any:
+        """List the drive activity feed (API v3)."""
+        payload = self.json_request(
+            "GET",
+            self.url(3, "activities"),
+            params=self.as_params(params) or None,
+        )
+        return self.data(payload)
+
+    def list_drive_activities_total(self, **params: Any) -> Any:
+        """Get the total activity records for the drive (API v3)."""
+        payload = self.json_request(
+            "GET",
+            self.url(3, "activities/total"),
             params=self.as_params(params) or None,
         )
         return self.data(payload)
