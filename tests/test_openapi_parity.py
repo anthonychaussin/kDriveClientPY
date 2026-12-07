@@ -15,6 +15,9 @@ REQUIRED_METHODS = {
     "get_hash_v3": "files/{file_id}/hash",
     "update_creation_date": "created-at",
     "list_category_files": "categories/{category_id}/files",
+    "get_total_drive_activities": "activities/total",
+    "validate_ai_category": "ai-feedback",
+    "create_dropbox_from_body": "files/dropboxes",
     # Core surface that must stay present
     "list_files": "files/{directory_id}/files",
     "search": "files/search",

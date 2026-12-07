@@ -63,7 +63,7 @@ class CategoriesMixin:
         return data if isinstance(data, dict) else {"data": data}
 
     def set_category_rights(self, body: Dict[str, Any]) -> Dict[str, Any]:
-        payload = self.json_request("PUT", self.url(2, "categories/rights"), json=body)
+        payload = self.json_request("POST", self.url(2, "categories/rights"), json=body)
         data = self.data(payload)
         return data if isinstance(data, dict) else {"data": data}
 
@@ -145,6 +145,14 @@ class CategoriesMixin:
             "DELETE",
             self.url(2, "files/categories"),
             json=body,
+        )
+        return self.data(payload)
+
+    def validate_ai_category(self, file_id: Union[str, int], category_id: Union[str, int], body: Optional[Dict[str, Any]] = None) -> Any:
+        payload = self.json_request(
+            "POST",
+            self.url(2, f"files/{file_id}/categories/{category_id}/ai-feedback"),
+            json=body or {},
         )
         return self.data(payload)
 
