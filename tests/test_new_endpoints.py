@@ -266,3 +266,45 @@ def test_transport_retry_on_connection_error(client: KDriveClient) -> None:
                 response = client.request("GET", f"{BASE}/ok")
     assert response.status_code == 200
     assert calls["n"] == 2
+
+
+@responses.activate
+def test_new_v3_file_share_and_drive_endpoints(client: KDriveClient) -> None:
+    responses.add(
+        responses.GET,
+        f"{BASE}/3/drive/{DRIVE_ID}/files/last_modified",
+        json={"result": "success", "data": [{"id": 4, "name": "recent.txt", "type": "file"}], "has_more": False},
+        status=200,
+    )
+    responses.add(
+        responses.POST,
+        f"{BASE}/3/drive/{DRIVE_ID}/files/dropboxes",
+        json={"result": "success", "data": {"id": 8, "name": "inbox"}},
+        status=200,
+    )
+    responses.add(
+        responses.GET,
+        f"{BASE}/3/drive/{DRIVE_ID}/activities",
+        json={"result": "success", "data": [{"id": 1}]},
+        status=200,
+    )
+    responses.add(
+        responses.GET,
+        f"{BASE}/3/drive/{DRIVE_ID}/activities/total",
+        json={"result": "success", "data": [{"id": 1}]},
+        status=200,
+    )
+    responses.add(
+        responses.GET,
+        f"{BASE}/2/drive/preferences",
+        json={"result": "success", "data": {"language": "fr"}},
+        status=200,
+    )
+
+    assert client.list_last_modified()[0].id == 4
+    assert client.create_dropbox_item("inbox", parent_directory_id=2)["id"] == 8
+    assert client.list_drive_activities_v3()[0]["id"] == 1
+    assert client.list_drive_activities_total()[0]["id"] == 1
+    assert client.get_global_preferences()["language"] == "fr"
+    body = json.loads(responses.calls[1].request.body.decode())
+    assert body == {"name": "inbox", "parent_directory_id": 2}
